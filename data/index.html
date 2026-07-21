@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PainelLED Studio — editor de pixel art para painéis de LED endereçáveis (ESP32), com suporte a imagens, GIFs animados e áudio.">
+    <meta name="theme-color" content="#000000">
+
+    <title>PainelLED Studio</title>
+
+    <!-- Fonte pixelada (Pixelify Sans), self-hosted em data/fonts/ via
+         @font-face no style.css — funciona 100% offline (rede do ESP32
+         não tem internet, então não dá pra depender de um CDN aqui).
+         Se os arquivos .ttf ainda não estiverem em data/fonts/, o CSS
+         cai automaticamente para a pilha de fontes monoespaçadas. -->
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="app">1
+
+    <header class="site-header">
+
+        <div class="brand">
+            <span class="brand-icon" aria-hidden="true">▦</span>
+            <h1 class="brand-title">PainelLED <span class="brand-accent">StudioT</span></h1>
+        </div>
+
+        <div class="header-status">
+            <span id="connectionStatus" class="status status--offline">
+                <span class="status-dot"></span>
+                Desconectado
+            </span>
+        </div>
+
+    </header>
+
+    <main id="main">
+
+        <aside id="tools" class="panel panel--tools">
+
+            <section class="panel-section">
+                <h2>Ferramentas</h2>
+                <div class="tool-grid">
+                    <button id="pencil" class="tool-btn is-active" data-tool="pencil" title="Lápis">
+                        <span class="tool-icon">✏️</span> Lápis
+                    </button>
+                    <button id="eraser" class="tool-btn" data-tool="eraser" title="Borracha">
+                        <span class="tool-icon">🧹</span> Borracha
+                    </button>
+                    <button id="bucket" class="tool-btn" data-tool="bucket" title="Balde de tinta">
+                        <span class="tool-icon">🪣</span> Balde
+                    </button>
+                </div>
+                <div class="tool-row">
+                    <button id="undo" class="btn-icon" title="Desfazer">↶ Desfazer</button>
+                    <button id="redo" class="btn-icon" title="Refazer">↷ Refazer</button>
+                </div>
+            </section>
+
+            <section class="panel-section">
+                <h2>Cor</h2>
+                <input type="color" id="color" value="#ff0000">
+                <div id="palette" class="palette"></div>
+                <button id="addSwatch" class="btn-secondary">+ Salvar cor atual</button>
+            </section>
+
+            <section class="panel-section">
+                <h2>Importar</h2>
+
+                <input type="file" id="imageFile" accept=".png,.jpg,.jpeg,.bmp" hidden>
+                <button id="image" class="btn-secondary">🖼 Importar Imagem</button>
+
+                <input type="file" id="gifFile" accept=".gif" hidden>
+                <button id="gifImport" class="btn-secondary">🎞 Importar GIF</button>
+            </section>
+
+            <section class="panel-section panel-section--footer">
+                <button id="send" class="btn-primary">📡 Enviar Frame</button>
+            </section>
+
+        </aside>
+
+        <section id="editor" class="panel panel--editor">
+
+            <div id="dropZone">
+
+                <canvas id="canvas" width="640" height="640"></canvas>
+
+                <div id="dropMessage">
+                    Arraste uma imagem ou GIF aqui
+                    <br><br>
+                    ou
+                    <br><br>
+                    use os botões de importar
+                </div>
+
+            </div>
+
+            <div id="animationBar" class="animation-bar">
+
+                <div id="frameList" class="frame-list" aria-label="Frames da animação"></div>
+
+                <div class="animation-controls">
+
+                    <button id="addFrame" class="btn-icon" title="Novo frame">+ Frame</button>
+                    <button id="duplicateFrame" class="btn-icon" title="Duplicar frame">⧉ Duplicar</button>
+                    <button id="deleteFrame" class="btn-icon" title="Remover frame">🗑 Remover</button>
+
+                    <span class="control-divider"></span>
+
+                    <button id="playAnimation" class="btn-icon" title="Reproduzir">▶ Play</button>
+                    <button id="stopAnimation" class="btn-icon" title="Parar">■ Stop</button>
+
+                    <label class="fps-control">
+                        FPS
+                        <input type="number" id="fps" min="1" max="60" value="12">
+                    </label>
+
+                    <button id="sendAnimation" class="btn-primary">📡 Enviar Animação</button>
+
+                    <button id="sendGifToPanel" class="btn-primary" disabled title="Só habilita depois de importar um GIF">
+                        🔁 Tocar Sozinho no Painel
+                    </button>
+
+                    <button id="stopPanel" class="btn-icon" title="Para o GIF autônomo e apaga o painel">
+                        ⏹ Parar Painel
+                    </button>
+
+                </div>
+
+                <p class="hint">
+                    <strong>Enviar Animação</strong>: manda os frames uma vez pelo WebSocket — precisa do
+                    navegador aberto pra repetir. <strong>Tocar Sozinho no Painel</strong>: envia o GIF
+                    original pro ESP32, que fica tocando em loop sozinho, mesmo com o navegador fechado.
+                </p>
+
+            </div>
+
+        </section>
+
+        <aside id="audioPanel" class="panel panel--audio">
+
+            <section class="panel-section">
+                <h2>Áudio</h2>
+
+                <input type="file" id="audioFile" accept="audio/*" hidden>
+                <button id="audioImport" class="btn-secondary">🎵 Importar Áudio</button>
+
+                <div id="audioInfo" class="audio-info">Nenhum arquivo selecionado</div>
+
+                <audio id="audioPreview" controls hidden></audio>
+
+                <button id="sendAudio" class="btn-primary" disabled>📡 Enviar Áudio para ESP32</button>
+
+                <p class="hint">
+                    O ESP32 usa o alto-falante (8Ω / 3W) para tocar o áudio
+                    sincronizado com o GIF em reprodução.
+                </p>
+            </section>
+
+        </aside>
+
+    </main>
+
+    <footer class="site-footer">
+        <p>PainelLED Studio — editor de pixel art para painéis de LED · ESP32 + WebSockets · grade 32×32</p>
+    </footer>
+
+    <img
+        src="imagem/fotominha.jpeg"
+        alt="Foto"
+        class="corner-photo"
+        onerror="this.style.display='none'">
+
+</div>
+
+<script src="js/canvas.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/palette.js"></script>
+<script src="js/image.js"></script>
+<script src="js/gif.js"></script>
+<script src="js/animation.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/websocket.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>

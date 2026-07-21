@@ -1,0 +1,628 @@
+/* ======================================================================
+   PainelLED Studio — style.css
+   ----------------------------------------------------------------------
+   Sumário:
+     1. Variáveis / reset
+     2. Tipografia (fonte pixelada)
+     3. Layout geral (header, main, footer)
+     4. Painéis laterais (ferramentas / áudio)
+     5. Botões e controles
+     6. Paleta de cores
+     7. Editor / canvas
+     8. Barra de animação (frames)
+     9. Painel de áudio
+     10. Responsivo
+   ====================================================================== */
+
+/* ----------------------------------------------------------------------
+   0. Fonte pixelada (self-hosted — funciona offline no ESP32)
+   ----------------------------------------------------------------------
+   Nome de arquivo bem curto, direto na raiz de data/ (data/font.ttf),
+   de propósito: o caminho antigo (data/fonts/PixelifySans-VariableFont_wght.ttf)
+   tem ~42 caracteres, e o LittleFS/config desse ESP32 pode estar
+   falhando silenciosamente em nomes/caminhos longos (as imagens, com
+   caminhos bem mais curtos, carregam normalmente — forte indício
+   disso). Coloque o arquivo em:
+     data/font.ttf
+   Se o arquivo não existir, o navegador só não vai achar (erro 404
+   silencioso) e cai pro fallback monoespaçado definido em --font-pixel
+   logo abaixo — nada quebra.
+   -------------------------------------------------------------------- */
+
+@font-face {
+    font-family: 'Pixelify Sans';
+    src: url('../font.ttf') format('truetype');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* ----------------------------------------------------------------------
+   1. Variáveis / reset
+   -------------------------------------------------------------------- */
+
+:root {
+    --bg: #0a0514;
+    --bg-panel: #150c26;
+    --bg-panel-alt: #1d1230;
+    --border: #35205a;
+    --border-strong: #5a3690;
+
+    --text: #ece4ff;
+    --text-dim: #a892c9;
+
+    --accent: #ff3fb0;
+    --accent-contrast: #0a0514;
+    --accent-soft: rgba(255, 63, 176, 0.14);
+
+    --accent-2: #c9a0ff;
+    --accent-2-soft: rgba(201, 160, 255, 0.14);
+
+    --danger: #ff4d4d;
+    --online: #35d07f;
+    --offline: #666666;
+
+    --radius: 10px;
+    --radius-sm: 6px;
+
+    --font-pixel: 'Pixelify Sans', 'VT323', ui-monospace, 'Courier New', monospace;
+    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    --shadow-panel: 0 0 0 1px var(--border), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+}
+
+body {
+    /* Imagem de fundo: data/imagem/fundo.jpeg -- se não existir, o
+       navegador só ignora essa camada (erro 404 silencioso) e fica só
+       nos gradientes/cor sólida abaixo, nada quebra. As camadas escuras
+       por cima existem pra manter o texto legível sobre a imagem. */
+    background:
+        linear-gradient(rgba(10, 5, 20, 0.35), rgba(10, 5, 20, 0.5)),
+        url('../imagem/fundo.jpeg') center / cover no-repeat fixed,
+        var(--bg);
+    min-height: 100vh;
+}
+
+#app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+}
+
+/* Scrollbars discretas, no tema escuro */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 8px;
+}
+
+/* ----------------------------------------------------------------------
+   2. Tipografia
+   -------------------------------------------------------------------- */
+
+/* Fonte pixelada em (quase) tudo -- botões, rótulos, títulos --
+   pra manter o visual "pixel art" consistente na página inteira,
+   não só nos títulos. Textos longos (dicas/parágrafos) continuam
+   com a fonte comum, que é mais legível em blocos de texto. */
+h1, h2, h3,
+button, label,
+.status, .fps-control, .audio-info,
+.frame-index,
+.pixel-font {
+    font-family: var(--font-pixel);
+    letter-spacing: 0.5px;
+    line-height: 1.6;
+}
+
+h2 {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin: 0 0 12px;
+}
+
+.brand-title {
+    /* Mantém exatamente a grafia do HTML (PainelLED StudioT) --
+       sem forçar maiúsculas/minúsculas. */
+}
+
+/* ----------------------------------------------------------------------
+   3. Layout geral
+   -------------------------------------------------------------------- */
+
+.site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(6px);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-icon {
+    font-size: 22px;
+    color: var(--accent);
+}
+
+.brand-title {
+    font-size: 16px;
+    margin: 0;
+    color: var(--text);
+}
+
+.brand-accent {
+    color: var(--accent);
+    margin-left: 6px;
+}
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-dim);
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--offline);
+}
+
+.status--online .status-dot {
+    background: var(--online);
+    box-shadow: 0 0 8px var(--online);
+}
+
+.status--online {
+    color: var(--online);
+    border-color: rgba(53, 208, 127, 0.4);
+}
+
+#main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr) 280px;
+    gap: 18px;
+    padding: 20px;
+    align-items: start;
+}
+
+.site-footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 12px;
+    color: var(--text-dim);
+    border-top: 1px solid var(--border);
+}
+
+.site-footer a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+/* ----------------------------------------------------------------------
+   4. Painéis
+   -------------------------------------------------------------------- */
+
+.panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-panel);
+    padding: 18px;
+}
+
+.panel--tools,
+.panel--audio {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: sticky;
+    top: 96px;
+}
+
+.panel-section {
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.panel-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.panel-section--footer {
+    margin-top: auto;
+}
+
+/* ----------------------------------------------------------------------
+   5. Botões e controles
+   -------------------------------------------------------------------- */
+
+button {
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    color: var(--text);
+    background: var(--bg-panel-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+    width: 100%;
+    line-height: 1.5;
+}
+
+button:hover {
+    border-color: var(--border-strong);
+    background: #1a1a1a;
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.tool-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.tool-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    padding: 10px 4px;
+}
+
+.tool-icon {
+    font-size: 16px;
+}
+
+.tool-btn.is-active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.tool-row {
+    display: flex;
+    gap: 6px;
+}
+
+.btn-icon {
+    font-size: 12px;
+    padding: 8px 10px;
+    width: auto;
+}
+
+.btn-secondary {
+    margin-top: 8px;
+    border-color: var(--border-strong);
+}
+
+.btn-primary {
+    margin-top: 4px;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    border-color: var(--accent);
+    font-weight: 700;
+}
+
+.btn-primary:hover {
+    background: #ff6ac2;
+}
+
+input[type=color] {
+    width: 100%;
+    height: 44px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-panel-alt);
+    cursor: pointer;
+}
+
+input[type=number] {
+    width: 56px;
+    background: var(--bg-panel-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    padding: 6px;
+    font-family: var(--font-pixel);
+}
+
+/* ----------------------------------------------------------------------
+   6. Paleta de cores
+   -------------------------------------------------------------------- */
+
+.palette {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    margin: 10px 0;
+}
+
+.swatch {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    position: relative;
+    padding: 0;
+}
+
+.swatch:hover {
+    border-color: var(--accent);
+}
+
+.swatch .swatch-remove {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--danger);
+    color: white;
+    font-size: 9px;
+    line-height: 14px;
+    text-align: center;
+    display: none;
+}
+
+.swatch:hover .swatch-remove {
+    display: block;
+}
+
+/* ----------------------------------------------------------------------
+   7. Editor / canvas
+   -------------------------------------------------------------------- */
+
+.panel--editor {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+}
+
+#dropZone {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+#canvas {
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    background: #111;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    image-rendering: pixelated;
+    cursor: crosshair;
+}
+
+#dropMessage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--text-dim);
+    font-size: 13px;
+    pointer-events: none;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.8;
+}
+
+/* ----------------------------------------------------------------------
+   8. Barra de animação
+   -------------------------------------------------------------------- */
+
+.animation-bar {
+    width: 100%;
+    background: var(--bg-panel-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+}
+
+.frame-list {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    min-height: 56px;
+}
+
+.frame-thumb {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+    border: 2px solid var(--border-strong);
+    background-size: cover;
+    background-position: center;
+    image-rendering: pixelated;
+    cursor: pointer;
+    position: relative;
+}
+
+.frame-thumb.is-active {
+    border-color: var(--accent);
+}
+
+.frame-thumb .frame-index {
+    position: absolute;
+    bottom: 1px;
+    right: 3px;
+    font-size: 9px;
+    color: var(--accent);
+    background: rgba(0, 0, 0, 0.6);
+    padding: 0 3px;
+    border-radius: 3px;
+}
+
+.animation-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.animation-controls button {
+    width: auto;
+}
+
+.control-divider {
+    width: 1px;
+    height: 20px;
+    background: var(--border-strong);
+    margin: 0 4px;
+}
+
+.fps-control {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+/* ----------------------------------------------------------------------
+   9. Painel de áudio
+   -------------------------------------------------------------------- */
+
+.audio-info {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 10px 0;
+    word-break: break-all;
+}
+
+#audioPreview {
+    width: 100%;
+    margin-bottom: 10px;
+    filter: invert(1) hue-rotate(180deg);
+}
+
+.hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-top: 12px;
+}
+
+/* ----------------------------------------------------------------------
+   10. Responsivo
+   -------------------------------------------------------------------- */
+
+@media (max-width: 1080px) {
+    #main {
+        grid-template-columns: 1fr;
+    }
+
+    .panel--tools,
+    .panel--audio {
+        position: static;
+    }
+}
+
+@media (max-width: 560px) {
+    .site-header {
+        padding: 14px;
+    }
+
+    #main {
+        padding: 12px;
+    }
+
+    .tool-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* ----------------------------------------------------------------------
+   11. Foto no canto
+   -------------------------------------------------------------------- */
+
+.corner-photo {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 3px var(--bg), 0 0 16px rgba(255, 63, 176, 0.5);
+    z-index: 30;
+}
+
+@media (max-width: 560px) {
+    .corner-photo {
+        width: 44px;
+        height: 44px;
+        bottom: 10px;
+        right: 10px;
+    }
+}
